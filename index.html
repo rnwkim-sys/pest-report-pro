@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pest Report Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root{
+  --bg:#0f1410;--bg2:#161d17;--bg3:#1c2620;--bg4:#222e25;
+  --border:rgba(74,182,96,0.15);--border2:rgba(74,182,96,0.3);
+  --green:#4ab660;--gdim:rgba(74,182,96,0.12);
+  --red:#e05252;--rdim:rgba(224,82,82,0.1);
+  --amber:#e08c3a;--adim:rgba(224,140,58,0.1);
+  --blue:#4a9de0;--bdim:rgba(74,157,224,0.1);
+  --purple:#9b72e0;--pdim:rgba(155,114,224,0.1);
+  --text:#e8f0e9;--t2:#8fa894;--t3:#5a7060;
+  --font:'Inter',sans-serif;--r:10px;--r2:14px;--r3:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px}
+input,textarea,select,button{font-family:var(--font)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:4px}
+
+/* LAYOUT */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:230px;min-width:230px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh}
+.sb-head{padding:18px 16px 14px;border-bottom:1px solid var(--border)}
+.sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.sb-ico{width:34px;height:34px;background:var(--gdim);border:1px solid var(--border2);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.sb-name{font-size:14px;font-weight:700;color:var(--green)}
+.sb-ver{font-size:10px;color:var(--t3);margin-top:1px}
+.sb-co-row{font-size:12px;color:var(--t2);margin-top:8px;padding:6px 9px;background:var(--bg3);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.sb-co-row:hover{background:var(--bg4)}
+.nav{flex:1;padding:8px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border-radius:var(--r);border:none;background:none;color:var(--t2);font-size:13px;font-weight:500;cursor:pointer;text-align:left;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.on{background:var(--gdim);color:var(--green);border:1px solid var(--border2)}
+.nav-ico{font-size:16px;width:20px;text-align:center}
+.nav-sep{height:1px;background:var(--border);margin:8px 4px}
+.sb-foot{padding:12px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--t3);text-align:center}
+.main{flex:1;overflow-y:auto}
+.page{display:none;padding:26px 28px;min-height:100%}
+.page.on{display:block}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;gap:12px;flex-wrap:wrap}
+.page-title{font-size:20px;font-weight:700}
+.page-sub{font-size:12px;color:var(--t2);margin-top:3px}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:20px 22px;margin-bottom:14px}
+.card-title{font-size:13px;font-weight:700;color:var(--green);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.divider{height:1px;background:var(--border);margin:14px 0}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.gauto{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+
+/* FORM */
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:11px;font-weight:600;color:var(--t2);letter-spacing:.5px;text-transform:uppercase}
+.fg input,.fg select,.fg textarea{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;color:var(--text);font-size:13px;outline:none;transition:border-color .2s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--green)}
+.fg select option{background:var(--bg2)}
+.fg textarea{resize:vertical;min-height:64px}
+.rs{color:var(--red)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--border2);background:var(--bg4)}
+.btn-p{background:var(--green);color:#071009;border-color:var(--green);font-weight:700}
+.btn-p:hover{opacity:.9}
+.btn-r{background:var(--rdim);color:var(--red);border-color:rgba(224,82,82,.3)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-lg{padding:12px 20px;font-size:14px;font-weight:700}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* BADGES & TAGS */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.b-green{background:var(--gdim);color:var(--green);border:1px solid var(--border2)}
+.b-amber{background:var(--adim);color:var(--amber);border:1px solid rgba(224,140,58,.3)}
+.b-red{background:var(--rdim);color:var(--red);border:1px solid rgba(224,82,82,.3)}
+.b-blue{background:var(--bdim);color:var(--blue);border:1px solid rgba(74,157,224,.3)}
+.b-gray{background:var(--bg3);color:var(--t2);border:1px solid var(--border)}
+
+/* METRIC CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.kpi-card{background:var(--bg3);border-radius:var(--r);padding:14px;text-align:center}
+.kpi-label{font-size:11px;color:var(--t2);margin-bottom:6px}
+.kpi-val{font-size:24px;font-weight:700}
+.kpi-sub{font-size:11px;color:var(--t3);margin-top:3px}
+
+/* DONUT CENTER */
+.donut-wrap{position:relative}
+.donut-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.donut-center .pct{font-size:20px;font-weight:700}
+.donut-center .lbl{font-size:10px;color:var(--t2)}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{background:var(--bg3);color:var(--t2);padding:8px 10px;text-align:left;font-weight:600;font-size:11px;letter-spacing:.4px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--bg3)}
+
+/* ROW ENTRY */
+.entry-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:7px;transition:border-color .15s}
+.entry-row:hover{border-color:var(--border2)}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.dot-g{background:var(--green)}.dot-r{background:var(--red)}.dot-a{background:var(--amber)}.dot-b{background:var(--t3)}
+
+/* HOME TILES */
+.tile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.tile{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r3);padding:24px 20px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:8px;user-select:none}
+.tile:hover{border-color:var(--border2);background:var(--bg3);transform:translateY(-2px)}
+.tile-ico{font-size:32px;margin-bottom:4px}
+.tile-title{font-size:16px;font-weight:700}
+.tile-desc{font-size:12px;color:var(--t2);line-height:1.5}
+
+/* HACCP */
+.risk-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 2fr;gap:8px;align-items:center;padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:7px}
+.risk-high{border-left:3px solid var(--red)}
+.risk-med{border-left:3px solid var(--amber)}
+.risk-low{border-left:3px solid var(--green)}
+
+/* PROGRESS BAR */
+.prog-wrap{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;margin:4px 0}
+.prog-bar{height:8px;border-radius:4px;transition:width .4s}
+
+/* KPI BAR ROW */
+.kbar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.kbar-label{font-size:12px;color:var(--t2);min-width:140px}
+.kbar-track{flex:1;height:7px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.kbar-fill{height:7px;border-radius:4px;transition:width .4s}
+.kbar-pct{font-size:12px;font-weight:600;min-width:40px;text-align:right}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r3);width:min(600px,100%);max-height:90vh;overflow:hidden;display:flex;flex-direction:column}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-size:15px;font-weight:700}
+.modal-body{overflow-y:auto;padding:20px;flex:1}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+/* EMPTY */
+.empty{text-align:center;padding:50px 20px;color:var(--t2)}
+.empty-ico{font-size:44px;margin-bottom:12px}
+.empty-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px}
+.empty-desc{font-size:12px;line-height:1.6}
+
+/* LIGHT THEME FOR CHARTS */
+.charts-light{--bg:#ffffff;--bg2:#f8faf8;--bg3:#f0f4f0;--bg4:#e8ede8;
+  --border:rgba(30,100,40,0.15);--border2:rgba(30,100,40,0.3);
+  --green:#1b7a30;--gdim:rgba(27,122,48,0.1);
+  --red:#c0392b;--rdim:rgba(192,57,43,0.1);
+  --amber:#b7600a;--adim:rgba(183,96,10,0.1);
+  --blue:#1a5fa8;--bdim:rgba(26,95,168,0.1);
+  --text:#0d1f10;--t2:#4a6b50;--t3:#8aab90}
+.charts-light .card{background:#fff;border-color:rgba(30,100,40,0.2)}
+.charts-light .kpi-card{background:#f0f4f0}
+.charts-light .card-title{color:#1b5e20}
+.charts-light .tbl th{background:#e8f5e9;color:#1b5e20}
+.charts-light .tbl td{color:#0d1f10}
+.charts-light .tbl tr:hover td{background:#f0f7f0}
+.charts-light .badge.b-green{background:#e8f5e9;color:#1b5e20}
+.charts-light .badge.b-amber{background:#fff3e0;color:#7c4a00}
+.charts-light .badge.b-red{background:#fde8e8;color:#8b1a1a}
+.charts-light .kbar-track{background:#dde8dd}
+.charts-light .page-title{color:#0d1f10}
+.charts-light .page-sub{color:#4a6b50}
+.charts-light .topbar .page-title,.charts-light .topbar .page-sub{color:inherit}
+
+/* PRINT */
+@media print{
+  body *{visibility:hidden}
+  #print-area,#print-area *{visibility:visible}
+  #print-area{position:absolute;left:0;top:0;width:100%;padding:16pt 20pt}
+  .sidebar,.no-print{display:none!important}
+  .print-card{border:1pt solid #ccc!important;break-inside:avoid;margin-bottom:10pt;background:#fff!important;border-radius:6pt!important;padding:12pt 14pt!important}
+  .print-card-title{color:#1b5e20!important;font-size:12pt!important;font-weight:700!important;margin-bottom:10pt!important}
+  .print-kpi-card{background:#f5f5f5!important;border-radius:5pt!important;padding:10pt!important;text-align:center}
+  .kbar-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .badge,.b-green,.b-amber,.b-red,.b-blue,.b-gray{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  canvas{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tbl th{background:#e8f5e9!important;color:#1b5e20!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tbl tr:hover td{background:none!important}
+  @page{margin:12mm 14mm;size:A4}
+}
+.print-only{display:none}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <div class="sb-logo">
+      <div class="sb-ico">🛡️</div>
+      <div>
+        <div class="sb-name">Pest Report Pro</div>
+        <div class="sb-ver">v2.0 — Универсальный отчёт</div>
+      </div>
+    </div>
+    <div class="sb-co-row" onclick="goPage('settings')">
+      <span id="sb-co-name">⚙️ Настройте компанию</span>
+      <span style="font-size:10px;color:var(--t3)">✏️</span>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-item on" onclick="goPage('home',this)"><span class="nav-ico">🏠</span> Главная</button>
+    <button class="nav-item" onclick="goPage('report',this)"><span class="nav-ico">📊</span> Ввод данных</button>
+    <button class="nav-item" onclick="goPage('charts',this)"><span class="nav-ico">📈</span> KPI и графики</button>
+    <button class="nav-item" onclick="goPage('haccp',this)"><span class="nav-ico">🔬</span> HACCP анализ</button>
+    <button class="nav-item" onclick="goPage('history',this)"><span class="nav-ico">🗂️</span> История отчётов</button>
+    <div class="nav-sep"></div>
+    <button class="nav-item" onclick="goPage('settings',this)"><span class="nav-ico">⚙️</span> Настройки</button>
+  </nav>
+  <div class="sb-foot">Pest Report Pro © 2026</div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main-content">
+
+<!-- HOME -->
+<div class="page on" id="p-home">
+  <div class="topbar">
+    <div><div class="page-title">Добро пожаловать 👋</div><div class="page-sub" id="home-sub">Создайте первый отчёт по пест-контролю</div></div>
+  </div>
+  <div class="kpi-grid" id="home-kpis" style="margin-bottom:20px"></div>
+  <div class="tile-grid">
+    <div class="tile" onclick="goPage('report')">
+      <div class="tile-ico">📋</div>
+      <div class="tile-title">Новый отчёт</div>
+      <div class="tile-desc">Заполните данные дератизации, дезинсекции, амбарных ловушек и инсектицидных ламп</div>
+      <span class="badge b-green">Начать →</span>
+    </div>
+    <div class="tile" onclick="goPage('charts')">
+      <div class="tile-ico">📈</div>
+      <div class="tile-title">KPI и графики</div>
+      <div class="tile-desc">Круговые диаграммы, столбчатые графики, сводный KPI по всем направлениям</div>
+      <span class="badge b-blue">Посмотреть →</span>
+    </div>
+    <div class="tile" onclick="goPage('haccp')">
+      <div class="tile-ico">🔬</div>
+      <div class="tile-title">HACCP анализ</div>
+      <div class="tile-desc">ССР по зонам, оценка рисков, корректирующие мероприятия, заключение</div>
+      <span class="badge b-amber">Анализ →</span>
+    </div>
+    <div class="tile" onclick="printReport()">
+      <div class="tile-ico">🖨️</div>
+      <div class="tile-title">Печать отчёта</div>
+      <div class="tile-desc">Полный отчёт с графиками, таблицами и HACCP заключением, готовый к подписи</div>
+      <span class="badge b-gray">Распечатать →</span>
+    </div>
+  </div>
+  <div id="home-alerts" style="margin-top:20px"></div>
+</div>
+
+<!-- REPORT INPUT -->
+<div class="page" id="p-report">
+  <div class="topbar">
+    <div><div class="page-title">📋 Ввод данных отчёта</div><div class="page-sub">Заполните все разделы — KPI рассчитается автоматически</div></div>
+    <div class="btn-row no-print">
+      <button class="btn btn-p btn-lg" onclick="saveReport()">💾 Сохранить отчёт</button>
+    </div>
+  </div>
+
+  <!-- INFO -->
+  <div class="card">
+    <div class="card-title">🏢 Информация об объекте</div>
+    <div class="g3" style="margin-bottom:12px">
+      <div class="fg"><label>Клиент (организация) <span class="rs">*</span></label><input type="text" id="r-client" placeholder="ТОО Шин-Лайн"></div>
+      <div class="fg"><label>Объект / адрес <span class="rs">*</span></label><input type="text" id="r-object" placeholder="Суюнбая 497"></div>
+      <div class="fg"><label>Ответственное лицо</label><input type="text" id="r-contact" placeholder="Иванов И.И."></div>
+    </div>
+    <div class="g3">
+      <div class="fg"><label>Месяц <span class="rs">*</span></label>
+        <select id="r-month">
+          <option>Январь</option><option>Февраль</option><option>Март</option><option selected>Апрель</option><option>Май</option><option>Июнь</option><option>Июль</option><option>Август</option><option>Сентябрь</option><option>Октябрь</option><option>Ноябрь</option><option>Декабрь</option>
+        </select>
+      </div>
+      <div class="fg"><label>Год</label><input type="number" id="r-year" value="2026"></div>
+      <div class="fg"><label>Техник</label><input type="text" id="r-tech" placeholder="Саутбаев Н.Б."></div>
+    </div>
+  </div>
+
+  <!-- ДЕРАТИЗАЦИЯ -->
+  <div class="card">
+    <div class="card-title">🐀 Дератизация (грызуны)</div>
+    <div class="g4" style="margin-bottom:12px">
+      <div class="fg"><label>Ловушек наружных (НР)</label><input type="number" id="d-ext" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Ловушек внутренних (ВН)</label><input type="number" id="d-int" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Амбарных ловушек (АВ)</label><input type="number" id="d-amb" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Всего уничтожено</label><input type="number" id="d-killed" value="0" min="0" oninput="calcAll()"></div>
+    </div>
+    <div class="g4">
+      <div class="fg"><label>Из них — наружных</label><input type="number" id="d-ext-k" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Из них — внутренних</label><input type="number" id="d-int-k" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Из них — амбарных</label><input type="number" id="d-amb-k" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Пополнено приманок</label><input type="number" id="d-baits" value="0" min="0" oninput="calcAll()"></div>
+    </div>
+    <div class="divider"></div>
+    <!-- АМБАРНЫЕ доп параметры -->
+    <div id="amb-extra" style="display:none">
+      <div style="font-size:12px;font-weight:700;color:var(--amber);margin-bottom:10px">🪤 Параметры амбарных ловушек</div>
+      <div class="g4">
+        <div class="fg"><label>Зерна / корм есть</label><select id="d-amb-feed"><option value="1">Да</option><option value="0">Нет</option></select></div>
+        <div class="fg"><label>Следы активности</label><select id="d-amb-traces"><option value="1">Есть</option><option value="0">Нет</option></select></div>
+        <div class="fg"><label>Влажность зоны</label><select id="d-amb-humidity"><option>Нормальная</option><option>Повышенная</option><option>Высокая</option></select></div>
+        <div class="fg"><label>Ловушки очищены</label><select id="d-amb-clean"><option value="1">Все</option><option value="0.5">Частично</option><option value="0">Нет</option></select></div>
+      </div>
+    </div>
+    <div id="d-results" class="kpi-grid" style="margin-top:12px"></div>
+  </div>
+
+  <!-- ДЕЗИНСЕКЦИЯ -->
+  <div class="card">
+    <div class="card-title">🦟 Дезинсекция</div>
+
+    <!-- Сезон и тип объекта -->
+    <div class="g3" style="margin-bottom:12px">
+      <div class="fg">
+        <label>Сезон</label>
+        <select id="i-season" oninput="calcAll()">
+          <option value="winter">❄️ Зима (дек–февр)</option>
+          <option value="spring">🌱 Весна (март–май)</option>
+          <option value="summer" selected>☀️ Лето (июнь–авг)</option>
+          <option value="autumn">🍂 Осень (сент–ноябрь)</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Тип объекта</label>
+        <select id="i-objtype" oninput="calcAll()">
+          <option value="open">🏭 Открытый двор / производство</option>
+          <option value="closed">🏢 Закрытое помещение</option>
+          <option value="mixed">🔀 Смешанный тип</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Нарушений / жалоб</label>
+        <input type="number" id="i-fail" value="0" min="0" oninput="calcAll()">
+      </div>
+    </div>
+
+    <!-- Обработки -->
+    <div class="g3" style="margin-bottom:12px">
+      <div class="fg"><label>Обработок факт</label><input type="number" id="i-fact" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Обработок план / мес.</label><input type="number" id="i-plan" value="4" min="1" oninput="calcAll()"></div>
+      <div class="fg"><label>Использовано препаратов (л/кг)</label><input type="number" id="i-chem" value="0" min="0" step="0.1" oninput="calcAll()"></div>
+    </div>
+
+    <!-- Летающие насекомые -->
+    <div style="background:var(--bg3);border-radius:var(--r);padding:12px;margin-bottom:12px;border-left:3px solid var(--amber)">
+      <div style="font-size:12px;font-weight:700;color:var(--amber);margin-bottom:8px">🪰 Летающие насекомые (мухи, моли, комары)</div>
+      <div class="g4">
+        <div class="fg"><label>Выявлено до обработки</label><input type="number" id="i-fly-before" value="0" min="0" oninput="calcAll()"></div>
+        <div class="fg"><label>Выявлено после обработки</label><input type="number" id="i-fly-after" value="0" min="0" oninput="calcAll()"></div>
+        <div class="fg"><label>Норматив снижения</label><input type="text" id="i-fly-norm" readonly style="color:var(--amber);font-weight:600"></div>
+        <div class="fg"><label>KPI снижения</label><input type="text" id="i-fly-kpi" readonly style="font-weight:700"></div>
+      </div>
+      <div id="i-fly-note" style="font-size:11px;color:var(--t3);margin-top:6px"></div>
+    </div>
+
+    <!-- Тараканы -->
+    <div style="background:var(--bg3);border-radius:var(--r);padding:12px;margin-bottom:12px;border-left:3px solid var(--purple,#9b72e0)">
+      <div style="font-size:12px;font-weight:700;color:var(--purple,#9b72e0);margin-bottom:8px">🪳 Тараканы (контроль популяции)</div>
+      <div style="font-size:11px;color:var(--t2);margin-bottom:8px">⚠️ Полное уничтожение невозможно — вредители попадают через сырьё. Цель: контроль и снижение популяции.</div>
+      <div class="g4">
+        <div class="fg"><label>Точек с активностью</label><input type="number" id="i-cock-active" value="0" min="0" oninput="calcAll()"></div>
+        <div class="fg"><label>Всего точек контроля</label><input type="number" id="i-cock-total" value="0" min="0" oninput="calcAll()"></div>
+        <div class="fg"><label>Контроль популяции</label><input type="text" id="i-cock-kpi" readonly style="font-weight:700"></div>
+        <div class="fg"><label>Тренд</label><select id="i-cock-trend" oninput="calcAll()"><option value="down">📉 Снижение</option><option value="stable">➡️ Стабильно</option><option value="up">📈 Рост</option></select></div>
+      </div>
+    </div>
+
+    <!-- Зоны -->
+    <div style="margin-bottom:10px">
+      <div style="font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Зоны обработки</div>
+      <div id="i-zones"></div>
+      <button class="btn btn-sm no-print" onclick="addZone()" style="margin-top:4px">+ Добавить зону</button>
+    </div>
+
+    <!-- Норматив подсказка -->
+    <div id="i-season-hint" style="padding:8px 12px;background:var(--bdim);border:1px solid rgba(74,157,224,.2);border-radius:8px;font-size:12px;color:var(--blue);margin-bottom:12px"></div>
+
+    <div id="i-results" class="kpi-grid"></div>
+  </div>
+
+  <!-- ЛАМПЫ -->
+  <div class="card">
+    <div class="card-title">💡 Инсектицидные лампы</div>
+    <div class="g4" style="margin-bottom:12px">
+      <div class="fg"><label>УФ-ламп (ИЛ-УФ)</label><input type="number" id="l-uv" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Клеевых ламп (ИЛ-КЛ)</label><input type="number" id="l-gl" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Исправных (всего)</label><input type="number" id="l-ok" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Лотков очищено</label><input type="number" id="l-clean" value="0" min="0" oninput="calcAll()"></div>
+    </div>
+    <div class="g3">
+      <div class="fg"><label>Поймано насекомых (УФ)</label><input type="number" id="l-caught-uv" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Поймано насекомых (клей)</label><input type="number" id="l-caught-gl" value="0" min="0" oninput="calcAll()"></div>
+      <div class="fg"><label>Замена клеевых подложек</label><input type="number" id="l-replaced" value="0" min="0" oninput="calcAll()"></div>
+    </div>
+    <div id="l-results" class="kpi-grid" style="margin-top:12px"></div>
+  </div>
+
+  <!-- ПРИМЕЧАНИЯ -->
+  <div class="card">
+    <div class="card-title">📝 Примечания и рекомендации</div>
+    <div class="g2">
+      <div class="fg"><label>Выявленные нарушения</label><textarea id="r-issues" placeholder="Опишите нарушения..."></textarea></div>
+      <div class="fg"><label>Рекомендации</label><textarea id="r-recs" placeholder="Рекомендации по устранению..."></textarea></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS PAGE -->
+<div class="page" id="p-charts">
+  <div class="topbar">
+    <div><div class="page-title">📈 KPI и графики</div><div class="page-sub" id="charts-period">Введите данные в разделе «Ввод данных»</div></div>
+    <div class="btn-row no-print" style="align-items:center;gap:6px">
+      <div style="display:flex;background:var(--bg3);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <button id="theme-dark-btn" onclick="setChartTheme('dark')" style="padding:7px 12px;border:none;cursor:pointer;font-size:12px;font-weight:600;background:var(--green);color:#071009;transition:all .2s">🌙 Тёмная</button>
+        <button id="theme-light-btn" onclick="setChartTheme('light')" style="padding:7px 12px;border:none;cursor:pointer;font-size:12px;font-weight:600;background:transparent;color:var(--t2);transition:all .2s">☀️ Светлая</button>
+      </div>
+      <button class="btn btn-p" onclick="printKPI()">🖨️ Печать</button>
+      <button class="btn" style="background:var(--bdim);color:var(--blue);border-color:rgba(74,157,224,.3)" onclick="savePDFscreenshot()">📄 PDF</button>
+    </div>
+  </div>
+  <div id="charts-theme-wrap" style="transition:background .3s,color .3s">
+  <div id="print-area">
+  <!-- PRINT HEADER (visible only on print) -->
+  <div id="print-header" style="display:none;border-bottom:2pt solid #1b5e20;padding-bottom:10pt;margin-bottom:14pt">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div style="font-size:16pt;font-weight:700;color:#1b5e20" id="ph-company">Pest Report Pro</div>
+        <div style="font-size:11pt;font-weight:700;margin-top:3pt" id="ph-client-obj">—</div>
+        <div style="font-size:10pt;color:#555;margin-top:2pt" id="ph-period-print">—</div>
+      </div>
+      <div style="text-align:right;font-size:9pt;color:#555">
+        <div id="ph-lic"></div>
+        <div id="ph-phone"></div>
+        <div style="margin-top:8pt">Дата формирования: <span id="ph-date"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="kpi-grid" id="charts-kpis"></div>
+  <div class="g3" style="margin-bottom:14px">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">🐀 Дератизация</div>
+      <div class="donut-wrap" style="height:170px"><canvas id="ch-derat" role="img" aria-label="KPI дератизация"></canvas><div class="donut-center"><div class="pct" id="ch-derat-pct">—</div><div class="lbl">эффект.</div></div></div>
+      <div style="text-align:center;margin-top:8px" id="ch-derat-badge"></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">🦟 Дезинсекция</div>
+      <div class="donut-wrap" style="height:170px"><canvas id="ch-insect" role="img" aria-label="KPI дезинсекция"></canvas><div class="donut-center"><div class="pct" id="ch-insect-pct">—</div><div class="lbl">план</div></div></div>
+      <div style="text-align:center;margin-top:8px" id="ch-insect-badge"></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">💡 Инсект. лампы</div>
+      <div class="donut-wrap" style="height:170px"><canvas id="ch-lamps" role="img" aria-label="KPI лампы"></canvas><div class="donut-center"><div class="pct" id="ch-lamps-pct">—</div><div class="lbl">KPI</div></div></div>
+      <div style="text-align:center;margin-top:8px" id="ch-lamps-badge"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Сводный KPI объекта</div>
+    <div id="kbar-summary" style="margin-bottom:16px"></div>
+    <div class="g2" style="align-items:center;gap:20px">
+      <div>
+        <div class="kpi-grid" id="total-kpis"></div>
+      </div>
+      <div class="donut-wrap" style="height:200px"><canvas id="ch-total" role="img" aria-label="Общий KPI"></canvas><div class="donut-center"><div class="pct" id="ch-total-pct" style="font-size:26px">—</div><div class="lbl">общий KPI</div></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📉 Сравнительная диаграмма направлений</div>
+    <div style="position:relative;height:220px"><canvas id="ch-bar" role="img" aria-label="Столбчатый KPI"></canvas></div>
+    <div id="bar-legend" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:11px;color:var(--t2)"></div>
+  </div>
+  <!-- BREAKDOWN -->
+  <div class="card">
+    <div class="card-title">🪤 Разбивка по типам ловушек</div>
+    <div id="trap-breakdown"></div>
+  </div>
+
+  <!-- SIGNATURE BLOCK — пустые места для подписи и печати -->
+  <div id="sig-block" style="margin-top:20px;border-top:1px solid var(--border2);padding-top:16px">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;align-items:flex-end">
+      <div>
+        <div style="font-size:12px;color:var(--t2);margin-bottom:6px">Генеральный директор</div>
+        <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:16px" id="sig-director-name">_______________</div>
+        <div style="border-bottom:1px solid var(--t3);width:100%;margin-bottom:4px"></div>
+        <div style="font-size:11px;color:var(--t3)">подпись / дата</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:12px;color:var(--t2);margin-bottom:6px">М.П.</div>
+        <div style="width:90px;height:90px;border:1px dashed var(--t3);border-radius:50%;margin:0 auto 4px"></div>
+        <div style="font-size:11px;color:var(--t3)">место печати</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:12px;color:var(--t2);margin-bottom:6px" id="sig-date-block"></div>
+        <div style="font-size:11px;color:var(--t3);margin-top:60px">дата составления</div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /print-area -->
+  </div><!-- /charts-theme-wrap -->
+</div>
+
+<!-- HACCP PAGE -->
+<div class="page" id="p-haccp">
+  <div class="topbar">
+    <div><div class="page-title">🔬 HACCP анализ</div><div class="page-sub">Формируется автоматически на основе данных KPI</div></div>
+    <div class="btn-row no-print">
+      <button class="btn" onclick="renderHaccp()">🔄 Обновить</button>
+      <button class="btn btn-p" onclick="printReport()">🖨️ Печать</button>
+    </div>
+  </div>
+
+  <div id="haccp-kpi-bar"></div>
+
+  <div class="card">
+    <div class="card-title">📍 Критические контрольные точки (ССР)</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:14px">Риск по каждой зоне рассчитан автоматически на основе KPI дератизации, дезинсекции и инсектицидных ламп.</div>
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 2fr;gap:8px;padding:6px 10px;background:var(--bg3);border-radius:7px;margin-bottom:8px;font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.4px">
+      <div>Зона ССР</div><div>Риск</div><div>Грызуны</div><div>Насекомые</div><div>Основание</div>
+    </div>
+    <div id="ccp-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚠️ Оценка рисков</div>
+    <div id="risk-summary"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">✅ Корректирующие мероприятия</div>
+    <div id="corrective-actions"></div>
+  </div>
+
+  <div class="card" id="haccp-conclusion-card">
+    <div class="card-title">📋 Заключение HACCP</div>
+    <div id="haccp-conclusion"></div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="page" id="p-history">
+  <div class="topbar">
+    <div><div class="page-title">🗂️ История отчётов</div><div class="page-sub">Все сохранённые отчёты</div></div>
+    <div class="no-print"><button class="btn btn-r btn-sm" onclick="if(confirm('Очистить всю историю?'))clearHistory()">🗑️ Очистить</button></div>
+  </div>
+  <div id="history-list"></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="p-settings">
+  <div class="topbar"><div><div class="page-title">⚙️ Настройки</div><div class="page-sub">Данные вашей компании для отчётов</div></div></div>
+  <div class="card">
+    <div class="card-title">🏢 Данные компании-исполнителя</div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg"><label>Название компании <span class="rs">*</span></label><input type="text" id="s-name" placeholder="ТОО JOYU"></div>
+      <div class="fg"><label>Город</label><input type="text" id="s-city" placeholder="Алматы"></div>
+    </div>
+    <div class="g3" style="margin-bottom:12px">
+      <div class="fg"><label>Лицензия / свидетельство</label><input type="text" id="s-lic" placeholder="№ 1234 от 01.01.2025"></div>
+      <div class="fg"><label>Телефон</label><input type="text" id="s-phone" placeholder="+7 (727) 123-45-67"></div>
+      <div class="fg"><label>Email</label><input type="email" id="s-email" placeholder="info@joyu.kz"></div>
+    </div>
+    <div class="fg" style="margin-bottom:12px"><label>Генеральный директор / подписант</label><input type="text" id="s-director" placeholder="Саутбаев Н.Б."></div>
+    <div class="fg" style="margin-bottom:16px"><label>Дополнительный текст в отчёте (реквизиты, адрес)</label><textarea id="s-extra" placeholder="БИН 123456789012, ул. Абая 1, оф. 5"></textarea></div>
+    <button class="btn btn-p" onclick="saveSettings()">💾 Сохранить настройки</button>
+    <span id="s-saved" style="font-size:12px;color:var(--green);margin-left:10px;display:none">✅ Сохранено</span>
+  </div>
+  <div class="card">
+    <div class="card-title">📤 Экспорт / Импорт данных</div>
+    <div class="btn-row">
+      <button class="btn" onclick="exportData()">📤 Экспорт JSON</button>
+      <button class="btn" onclick="document.getElementById('import-file').click()">📥 Импорт JSON</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MODAL: LOAD REPORT -->
+<div class="overlay" id="load-modal">
+  <div class="modal" style="width:min(500px,100%)">
+    <div class="modal-head"><h3>📂 Загрузить отчёт</h3><button class="btn btn-sm" onclick="closeModal('load-modal')">✕</button></div>
+    <div class="modal-body" id="load-modal-body"></div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('load-modal')">Закрыть</button></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// DATA & STATE
+// ════════════════════════════════════════════════════════════
+var SETTINGS = JSON.parse(localStorage.getItem('prp_settings')||'{}');
+var HISTORY  = JSON.parse(localStorage.getItem('prp_history')||'[]');
+var CHART_THEME = 'dark';
+var CHART_COLORS = {
+  dark:  {bg:'#0f1410', grid:'rgba(255,255,255,0.06)', tick:'#8fa894', green:'#4ab660', red:'#e05252', amber:'#e08c3a', blue:'#4a9de0', text:'#e8f0e9'},
+  light: {bg:'#ffffff', grid:'rgba(0,0,0,0.06)',       tick:'#4a6b50', green:'#1b7a30', red:'#c0392b', amber:'#b7600a', blue:'#1a5fa8', text:'#0d1f10'}
+};
+
+function setChartTheme(theme){
+  CHART_THEME = theme;
+  var wrap = document.getElementById('charts-theme-wrap');
+  var darkBtn  = document.getElementById('theme-dark-btn');
+  var lightBtn = document.getElementById('theme-light-btn');
+  if(theme === 'light'){
+    wrap.classList.add('charts-light');
+    wrap.style.background = '#ffffff';
+    darkBtn.style.background  = 'transparent';
+    darkBtn.style.color       = '#4a6b50';
+    lightBtn.style.background = '#1b7a30';
+    lightBtn.style.color      = '#fff';
+  } else {
+    wrap.classList.remove('charts-light');
+    wrap.style.background = '';
+    darkBtn.style.background  = 'var(--green)';
+    darkBtn.style.color       = '#071009';
+    lightBtn.style.background = 'transparent';
+    lightBtn.style.color      = 'var(--t2)';
+  }
+  renderCharts();
+}
+var ZONES    = [{name:'Производственный цех',done:false},{name:'Склад сырья',done:false},{name:'Склад готовой продукции',done:false},{name:'Столовая / буфет',done:false},{name:'Санузлы',done:false}];
+var CCP_ZONES = [
+  {zone:'Производственная зона',risk:'low',gryzun:false,insect:false,notes:''},
+  {zone:'Склад сырья',risk:'med',gryzun:false,insect:false,notes:''},
+  {zone:'Склад готовой продукции',risk:'high',gryzun:false,insect:false,notes:''},
+  {zone:'Столовая / буфет',risk:'high',gryzun:false,insect:false,notes:''},
+  {zone:'Внешний периметр',risk:'med',gryzun:false,insect:false,notes:''}
+];
+var CHARTS = {};
+
+function saveSettings(){
+  SETTINGS={name:v('s-name'),city:v('s-city'),lic:v('s-lic'),phone:v('s-phone'),email:v('s-email'),director:v('s-director'),extra:v('s-extra')};
+  localStorage.setItem('prp_settings',JSON.stringify(SETTINGS));
+  updateSbCo();
+  updateSigBlock();
+  var el=document.getElementById('s-saved');el.style.display='inline';setTimeout(function(){el.style.display='none';},2000);
+}
+
+function loadSettings(){
+  if(SETTINGS.name)sv('s-name',SETTINGS.name);
+  if(SETTINGS.city)sv('s-city',SETTINGS.city);
+  if(SETTINGS.lic)sv('s-lic',SETTINGS.lic);
+  if(SETTINGS.phone)sv('s-phone',SETTINGS.phone);
+  if(SETTINGS.email)sv('s-email',SETTINGS.email);
+  if(SETTINGS.director)sv('s-director',SETTINGS.director);
+  if(SETTINGS.extra)sv('s-extra',SETTINGS.extra);
+  updateSbCo();
+}
+
+function updateSbCo(){
+  document.getElementById('sb-co-name').textContent = SETTINGS.name ? '🏢 '+SETTINGS.name : '⚙️ Настройте компанию';
+}
+
+// ════════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════════
+function goPage(id, btn){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');});
+  document.querySelectorAll('.nav-item').forEach(function(b){b.classList.remove('on');});
+  var pg = document.getElementById('p-'+id);
+  if(pg) pg.classList.add('on');
+  if(btn) btn.classList.add('on');
+  else {
+    var items = document.querySelectorAll('.nav-item');
+    var map = {home:0,report:1,charts:2,haccp:3,history:4,settings:5};
+    if(map[id]!==undefined) items[map[id]].classList.add('on');
+  }
+  if(id==='charts') renderCharts();
+  if(id==='haccp') renderHaccp();
+  if(id==='history') renderHistory();
+  if(id==='home') renderHome();
+}
+
+// ════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════
+function v(id){var el=document.getElementById(id);return el?el.value.trim():'';}
+function sv(id,val){var el=document.getElementById(id);if(el)el.value=val;}
+function ni(id){return parseInt(document.getElementById(id).value)||0;}
+function bc(p){return p>=90?'#4ab660':p>=70?'#e08c3a':'#e05252';}
+function badge(p){
+  if(p>=90) return '<span class="badge b-green">Отлично</span>';
+  if(p>=70) return '<span class="badge b-amber">Удовлетворительно</span>';
+  return '<span class="badge b-red">Требует внимания</span>';
+}
+function kpiCard(label,val,sub,color){
+  return '<div class="kpi-card"><div class="kpi-label">'+label+'</div><div class="kpi-val" style="color:'+color+'">'+val+'</div>'+(sub?'<div class="kpi-sub">'+sub+'</div>':'')+'</div>';
+}
+function mkDonut(id, pct, color){
+  if(!document.getElementById(id)) return;
+  if(CHARTS[id]) CHARTS[id].destroy();
+  var p = isNaN(pct) ? 0 : Math.max(0,Math.min(100,pct));
+  CHARTS[id] = new Chart(document.getElementById(id).getContext('2d'),{
+    type:'doughnut',
+    data:{datasets:[{data:[p,100-p],backgroundColor:[color, CHART_COLORS[CHART_THEME].grid],borderWidth:0,hoverOffset:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'74%',plugins:{legend:{display:false},tooltip:{enabled:false}},animation:{duration:500}}
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// CALCULATIONS
+// ════════════════════════════════════════════════════════════
+function calcAll(){
+  var extT=ni('d-ext'), intT=ni('d-int'), ambT=ni('d-amb');
+  var totalTraps = extT+intT+ambT;
+  var killed = ni('d-killed');
+  var dEff = totalTraps>0 ? Math.max(0,Math.min(100,Math.round((totalTraps-killed)/totalTraps*100))) : 100;
+  var dThreat = 100-dEff;
+  document.getElementById('d-results').innerHTML =
+    kpiCard('Ловушек всего',totalTraps,'НР+ВН+АВ','var(--blue)') +
+    kpiCard('Уничтожено',killed,'грызунов','var(--red)') +
+    kpiCard('Угроза',dThreat+'%','','var(--amber)') +
+    kpiCard('Эффективность',dEff+'%','дератизации',bc(dEff));
+  document.getElementById('amb-extra').style.display = ambT>0 ? 'block' : 'none';
+
+  // ── ДЕЗИНСЕКЦИЯ — реалистичный расчёт ──
+  var iFact=ni('i-fact'), iPlan=Math.max(1,ni('i-plan')), iFail=ni('i-fail');
+  var iSeason = document.getElementById('i-season') ? document.getElementById('i-season').value : 'summer';
+  var iObjType = document.getElementById('i-objtype') ? document.getElementById('i-objtype').value : 'open';
+
+  // Сезонные нормативы снижения популяции (реалистичные)
+  var SEASON_NORMS = {
+    summer: {open:50, closed:70, mixed:60, label:'Лето: норматив снижения 50–70%'},
+    autumn: {open:65, closed:80, mixed:72, label:'Осень: норматив снижения 65–80%'},
+    spring: {open:60, closed:75, mixed:68, label:'Весна: норматив снижения 60–75%'},
+    winter: {open:80, closed:90, mixed:85, label:'Зима: норматив снижения 80–90%'}
+  };
+  var norm = SEASON_NORMS[iSeason][iObjType];
+  var normLabel = SEASON_NORMS[iSeason].label;
+
+  // Летающие насекомые
+  var flyBefore = ni('i-fly-before'), flyAfter = ni('i-fly-after');
+  var flyKpi = flyBefore > 0 ? Math.round((flyBefore-flyAfter)/flyBefore*100) : null;
+  var flyNormEl = document.getElementById('i-fly-norm');
+  var flyKpiEl = document.getElementById('i-fly-kpi');
+  var flyNoteEl = document.getElementById('i-fly-note');
+  if(flyNormEl) flyNormEl.value = norm+'%';
+  if(flyKpiEl){
+    if(flyKpi!==null){
+      flyKpiEl.value = flyKpi+'%';
+      flyKpiEl.style.color = flyKpi>=norm?'var(--green)':flyKpi>=(norm-15)?'var(--amber)':'var(--red)';
+    } else { flyKpiEl.value = '—'; flyKpiEl.style.color = 'var(--t3)'; }
+  }
+  if(flyNoteEl) flyNoteEl.textContent = normLabel + (iObjType==='open'?' | Открытый двор: 100% недостижимо в сезон насекомых':'');
+
+  // Тараканы
+  var cockActive = ni('i-cock-active'), cockTotal = Math.max(1,ni('i-cock-total')||1);
+  var cockKpi = cockTotal > 0 && document.getElementById('i-cock-total').value > 0
+    ? Math.round((1 - cockActive/cockTotal)*100) : null;
+  var cockKpiEl = document.getElementById('i-cock-kpi');
+  var cockTrend = document.getElementById('i-cock-trend') ? document.getElementById('i-cock-trend').value : 'stable';
+  if(cockKpiEl){
+    if(cockKpi!==null){
+      cockKpiEl.value = cockKpi+'% ('+['📉 снижение','➡️ стабильно','📈 рост'][['down','stable','up'].indexOf(cockTrend)]+')';
+      cockKpiEl.style.color = cockTrend==='down'?'var(--green)':cockTrend==='stable'?'var(--amber)':'var(--red)';
+    } else { cockKpiEl.value = '—'; cockKpiEl.style.color='var(--t3)'; }
+  }
+
+  // Подсказка по сезону
+  var hintEl = document.getElementById('i-season-hint');
+  var hintTexts = {
+    summer: '☀️ Летний сезон: высокая активность летающих насекомых на открытых объектах. Норматив KPI снижен до '+norm+'%. Достижение 100% невозможно при открытых дворах — это норма.',
+    autumn: '🍂 Осень: активность насекомых снижается. Норматив '+norm+'%. Усиленный контроль тараканов через сырьё.',
+    spring: '🌱 Весна: начало активного сезона. Профилактические обработки, норматив '+norm+'%.',
+    winter: '❄️ Зима: минимальная активность летающих насекомых. Норматив '+norm+'%. Основное внимание — тараканы.'
+  };
+  if(hintEl) hintEl.textContent = hintTexts[iSeason];
+
+  // Итоговый KPI дезинсекции — взвешенный
+  var doneZ = ZONES.filter(function(z){return z.done;}).length;
+  var procKpi = Math.max(0,Math.min(100, Math.round(iFact/iPlan*100) - iFail*10));
+  // Если есть данные по насекомым — считаем комбо; иначе только процесс
+  var iEff;
+  if(flyKpi!==null && cockKpi!==null){
+    // 40% процесс + 35% летающие (vs норматив) + 25% тараканы
+    var flyScore = Math.min(100, Math.round(flyKpi/norm*100));
+    var cockScore = cockTrend==='down'?90:cockTrend==='stable'?70:40;
+    iEff = Math.round(procKpi*0.4 + flyScore*0.35 + cockScore*0.25);
+  } else if(flyKpi!==null){
+    var flyScore2 = Math.min(100, Math.round(flyKpi/norm*100));
+    iEff = Math.round(procKpi*0.5 + flyScore2*0.5);
+  } else if(cockKpi!==null){
+    var cockScore2 = cockTrend==='down'?90:cockTrend==='stable'?70:40;
+    iEff = Math.round(procKpi*0.5 + cockScore2*0.5);
+  } else {
+    // Только обработки — 100% выполнение плана = сезонный норматив, не 100%
+    iEff = Math.round(procKpi * norm / 100);
+  }
+  iEff = Math.max(0,Math.min(100,iEff));
+
+  document.getElementById('i-results').innerHTML =
+    kpiCard('Обработок',iFact+'/'+iPlan,'план',bc(procKpi)) +
+    kpiCard('Зон обработано',doneZ+'/'+ZONES.length,'','var(--blue)') +
+    kpiCard('Норматив сезона',norm+'%',iSeason==='summer'?'лето (открыт.)':'','var(--amber)') +
+    kpiCard('KPI дезинсекции',iEff+'%','реалистичный',bc(iEff));
+
+  var lUV=ni('l-uv'), lGL=ni('l-gl'), lOk=ni('l-ok'), lClean=ni('l-clean');
+  var lTotal=lUV+lGL;
+  var lReady = lTotal>0 ? Math.round(lOk/lTotal*100) : 0;
+  var lCleaned = lTotal>0 ? Math.round(lClean/lTotal*100) : 0;
+  var lKpi = lTotal>0 ? Math.round(lReady*0.5 + lCleaned*0.5) : 0;
+  var caughtTotal = ni('l-caught-uv')+ni('l-caught-gl');
+  document.getElementById('l-results').innerHTML =
+    kpiCard('Ламп всего',lTotal,'УФ: '+lUV+' | Клей: '+lGL,'var(--blue)') +
+    kpiCard('Исправных',lOk,lTotal>0?Math.round(lOk/lTotal*100)+'%':'—','var(--green)') +
+    kpiCard('Поймано',caughtTotal,'насекомых','var(--amber)') +
+    kpiCard('KPI ламп',lTotal>0?lKpi+'%':'—','',lTotal>0?bc(lKpi):'var(--t2)');
+}
+
+// ════════════════════════════════════════════════════════════
+// ZONES
+// ════════════════════════════════════════════════════════════
+function renderZones(){
+  var c=document.getElementById('i-zones');
+  c.innerHTML='';
+  ZONES.forEach(function(z,i){
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;gap:8px;align-items:center;margin-bottom:6px';
+    row.innerHTML='<input type="text" value="'+z.name+'" placeholder="Зона" oninput="ZONES['+i+'].name=this.value" style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-size:12px;outline:none">'+
+    '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--t2);white-space:nowrap;cursor:pointer"><input type="checkbox" '+(z.done?'checked':'')+' onchange="ZONES['+i+'].done=this.checked;calcAll()" style="width:auto;cursor:pointer"> обработана</label>'+
+    '<button onclick="ZONES.splice('+i+',1);renderZones()" class="btn btn-sm btn-r no-print" style="padding:4px 8px">✕</button>';
+    c.appendChild(row);
+  });
+  calcAll();
+}
+function addZone(){ZONES.push({name:'',done:false});renderZones();}
+
+// ════════════════════════════════════════════════════════════
+// SAVE REPORT
+// ════════════════════════════════════════════════════════════
+function collectData(){
+  var extT=ni('d-ext'), intT=ni('d-int'), ambT=ni('d-amb');
+  var totalTraps=extT+intT+ambT;
+  var killed=ni('d-killed');
+  var dEff=totalTraps>0?Math.max(0,Math.min(100,Math.round((totalTraps-killed)/totalTraps*100))):100;
+
+  // ── Дезинсекция — сезонный расчёт (тот же что в calcAll) ──
+  var iFact=ni('i-fact'), iPlan=Math.max(1,ni('i-plan')), iFail=ni('i-fail');
+  var iSeason = v('i-season')||'summer';
+  var iObjType = v('i-objtype')||'open';
+  var seasonNormsC = {summer:{open:50,closed:70,mixed:60},autumn:{open:65,closed:80,mixed:72},spring:{open:60,closed:75,mixed:68},winter:{open:80,closed:90,mixed:85}};
+  var normC = seasonNormsC[iSeason] ? (seasonNormsC[iSeason][iObjType]||60) : 60;
+  var procKpiC = Math.max(0,Math.min(100, Math.round(iFact/iPlan*100) - iFail*10));
+  var flyBeforeC=ni('i-fly-before'), flyAfterC=ni('i-fly-after');
+  var cockActiveC=ni('i-cock-active'), cockTotalC=Math.max(1,ni('i-cock-total')||1);
+  var cockTrendC = v('i-cock-trend')||'stable';
+  var flyKpiC = flyBeforeC>0 ? Math.round((flyBeforeC-flyAfterC)/flyBeforeC*100) : null;
+  var cockKpiC = (ni('i-cock-total')>0) ? Math.round((1-cockActiveC/cockTotalC)*100) : null;
+  var iEff;
+  if(flyKpiC!==null && cockKpiC!==null){
+    var fS=Math.min(100,Math.round(flyKpiC/normC*100));
+    var cS=cockTrendC==='down'?90:cockTrendC==='stable'?70:40;
+    iEff=Math.round(procKpiC*0.4+fS*0.35+cS*0.25);
+  } else if(flyKpiC!==null){
+    iEff=Math.round(procKpiC*0.5+Math.min(100,Math.round(flyKpiC/normC*100))*0.5);
+  } else if(cockKpiC!==null){
+    var cS2=cockTrendC==='down'?90:cockTrendC==='stable'?70:40;
+    iEff=Math.round(procKpiC*0.5+cS2*0.5);
+  } else {
+    // Только обработки — нормируем по сезону: 100% выполнение = норматив сезона
+    iEff=Math.round(procKpiC * normC / 100);
+  }
+  iEff=Math.max(0,Math.min(100,iEff));
+
+  var lUV=ni('l-uv'), lGL=ni('l-gl'), lOk=ni('l-ok'), lClean=ni('l-clean');
+  var lTotal=lUV+lGL;
+  var lKpi=lTotal>0?Math.round((Math.round(lOk/lTotal*100))*0.5+(Math.round(lClean/lTotal*100))*0.5):null;
+  var hasLamps=lTotal>0;
+  var totalKpi=hasLamps?Math.round((dEff+iEff+lKpi)/3):Math.round((dEff+iEff)/2);
+  return {
+    client:v('r-client'),object:v('r-object'),contact:v('r-contact'),
+    month:v('r-month'),year:v('r-year'),tech:v('r-tech'),
+    derat:{ext:extT,int:intT,amb:ambT,total:totalTraps,killed:killed,baits:ni('d-baits'),
+      extK:ni('d-ext-k'),intK:ni('d-int-k'),ambK:ni('d-amb-k'),
+      eff:dEff,threat:100-dEff,ambFeed:v('d-amb-feed'),ambTraces:v('d-amb-traces'),ambHumidity:v('d-amb-humidity'),ambClean:v('d-amb-clean')},
+    insect:{fact:iFact,plan:iPlan,fail:iFail,eff:iEff,
+      season:v('i-season'),objtype:v('i-objtype'),
+      flyBefore:ni('i-fly-before'),flyAfter:ni('i-fly-after'),
+      cockActive:ni('i-cock-active'),cockTotal:ni('i-cock-total'),
+      cockTrend:v('i-cock-trend'),chem:v('i-chem'),
+      zones:ZONES.map(function(z){return{name:z.name,done:z.done};})},
+    lamps:{uv:lUV,gl:lGL,total:lTotal,ok:lOk,clean:lClean,caughtUV:ni('l-caught-uv'),caughtGL:ni('l-caught-gl'),replaced:ni('l-replaced'),kpi:lKpi},
+    issues:v('r-issues'),recs:v('r-recs'),
+    kpi:{derat:dEff,insect:iEff,lamps:lKpi,total:totalKpi},
+    ccp:CCP_ZONES.map(function(z){return Object.assign({},z);}),
+    savedAt:new Date().toISOString()
+  };
+}
+
+function saveReport(){
+  var d=collectData();
+  if(!d.client||!d.object){alert('Заполните клиента и объект!');return;}
+  HISTORY.unshift(d);
+  if(HISTORY.length>50) HISTORY=HISTORY.slice(0,50);
+  localStorage.setItem('prp_history',JSON.stringify(HISTORY));
+  renderHome();
+  alert('✅ Отчёт сохранён!\nКлиент: '+d.client+'\nОбъект: '+d.object+'\nПериод: '+d.month+' '+d.year);
+}
+
+function clearHistory(){HISTORY=[];localStorage.removeItem('prp_history');renderHistory();}
+
+// ════════════════════════════════════════════════════════════
+// LOAD REPORT TO FORM
+// ════════════════════════════════════════════════════════════
+function loadReport(idx){
+  var d=HISTORY[idx];
+  if(!d) return;
+  sv('r-client',d.client);sv('r-object',d.object);sv('r-contact',d.contact||'');
+  sv('r-month',d.month);sv('r-year',d.year);sv('r-tech',d.tech||'');
+  sv('d-ext',d.derat.ext);sv('d-int',d.derat.int);sv('d-amb',d.derat.amb);
+  sv('d-killed',d.derat.killed);sv('d-baits',d.derat.baits||0);
+  sv('d-ext-k',d.derat.extK||0);sv('d-int-k',d.derat.intK||0);sv('d-amb-k',d.derat.ambK||0);
+  sv('i-fact',d.insect.fact);sv('i-plan',d.insect.plan);sv('i-fail',d.insect.fail);
+  if(d.insect.season)sv('i-season',d.insect.season);
+  if(d.insect.objtype)sv('i-objtype',d.insect.objtype);
+  if(d.insect.flyBefore!==undefined)sv('i-fly-before',d.insect.flyBefore);
+  if(d.insect.flyAfter!==undefined)sv('i-fly-after',d.insect.flyAfter);
+  if(d.insect.cockActive!==undefined)sv('i-cock-active',d.insect.cockActive);
+  if(d.insect.cockTotal!==undefined)sv('i-cock-total',d.insect.cockTotal);
+  if(d.insect.cockTrend)sv('i-cock-trend',d.insect.cockTrend);
+  sv('l-uv',d.lamps.uv);sv('l-gl',d.lamps.gl);sv('l-ok',d.lamps.ok);sv('l-clean',d.lamps.clean);
+  sv('l-caught-uv',d.lamps.caughtUV||0);sv('l-caught-gl',d.lamps.caughtGL||0);sv('l-replaced',d.lamps.replaced||0);
+  sv('r-issues',d.issues||'');sv('r-recs',d.recs||'');
+  if(d.insect.zones && d.insect.zones.length) ZONES=d.insect.zones.map(function(z){return{name:z.name,done:z.done};});
+  if(d.ccp) CCP_ZONES=d.ccp.map(function(z){return Object.assign({},z);});
+  renderZones();calcAll();
+  closeModal('load-modal');
+  goPage('report');
+}
+
+// ════════════════════════════════════════════════════════════
+// CHARTS
+// ════════════════════════════════════════════════════════════
+function renderCharts(){
+  var d=collectData();
+  document.getElementById('charts-period').textContent = (d.client||'—')+' · '+d.object+' · '+d.month+' '+d.year;
+  var dEff=d.kpi.derat, iEff=d.kpi.insect, lKpi=d.kpi.lamps, total=d.kpi.total;
+  var hasL=d.lamps.total>0;
+
+  document.getElementById('charts-kpis').innerHTML =
+    kpiCard('Дератизация',dEff+'%','KPI',bc(dEff))+
+    kpiCard('Дезинсекция',iEff+'%','KPI',bc(iEff))+
+    (hasL?kpiCard('Инсект. лампы',lKpi+'%','KPI',bc(lKpi)):'')+
+    kpiCard('Общий KPI',total+'%','объект',bc(total));
+
+  mkDonut('ch-derat',dEff,bc(dEff));
+  document.getElementById('ch-derat-pct').textContent=dEff+'%';
+  document.getElementById('ch-derat-pct').style.color=bc(dEff);
+  document.getElementById('ch-derat-badge').innerHTML=badge(dEff);
+
+  mkDonut('ch-insect',iEff,bc(iEff));
+  document.getElementById('ch-insect-pct').textContent=iEff+'%';
+  document.getElementById('ch-insect-pct').style.color=bc(iEff);
+  document.getElementById('ch-insect-badge').innerHTML=badge(iEff);
+
+  if(hasL){
+    mkDonut('ch-lamps',lKpi,bc(lKpi));
+    document.getElementById('ch-lamps-pct').textContent=lKpi+'%';
+    document.getElementById('ch-lamps-pct').style.color=bc(lKpi);
+    document.getElementById('ch-lamps-badge').innerHTML=badge(lKpi);
+  } else {
+    document.getElementById('ch-lamps-pct').textContent='—';
+    document.getElementById('ch-lamps-badge').innerHTML='<span class="badge b-gray">Нет данных</span>';
+  }
+
+  mkDonut('ch-total',total,bc(total));
+  document.getElementById('ch-total-pct').textContent=total+'%';
+  document.getElementById('ch-total-pct').style.color=bc(total);
+
+  document.getElementById('total-kpis').innerHTML =
+    kpiCard('Общий KPI',total+'%','',bc(total))+
+    kpiCard('Статус','',badge(total).replace(/>/g,' style="font-size:11px">').replace('</span>','</span>'),'transparent');
+
+  var kpis=[{l:'Дератизация',v:dEff},{l:'Дезинсекция',v:iEff}];
+  if(hasL) kpis.push({l:'Лампы',v:lKpi});
+  var colors=kpis.map(function(k){return bc(k.v);});
+  var bars='';
+  kpis.forEach(function(k){
+    bars+='<div class="kbar-row"><span class="kbar-label">'+k.l+'</span><div class="kbar-track"><div class="kbar-fill" style="width:'+k.v+'%;background:'+bc(k.v)+'"></div></div><span class="kbar-pct" style="color:'+bc(k.v)+'">'+k.v+'%</span></div>';
+  });
+  document.getElementById('kbar-summary').innerHTML=bars;
+
+  if(CHARTS['ch-bar']) CHARTS['ch-bar'].destroy();
+  CHARTS['ch-bar']=new Chart(document.getElementById('ch-bar').getContext('2d'),{
+    type:'bar',
+    data:{labels:kpis.map(function(k){return k.l;}),datasets:[{data:kpis.map(function(k){return k.v;}),backgroundColor:colors.map(function(c){return c+'aa';}),borderColor:colors,borderWidth:1.5,borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:function(v){return v+'%';},font:{size:11},color:CHART_COLORS[CHART_THEME].tick},grid:{color:CHART_COLORS[CHART_THEME].grid}},x:{ticks:{font:{size:12},color:CHART_COLORS[CHART_THEME].tick},grid:{display:false}}}}
+  });
+  document.getElementById('bar-legend').innerHTML=kpis.map(function(k,i){return '<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:'+colors[i]+'"></span>'+k.l+': '+k.v+'%</span>';}).join('');
+
+  // Breakdown
+  var bd='<table class="tbl"><thead><tr><th>Тип ловушки</th><th>Установлено</th><th>Уничтожено</th><th>Угроза</th><th>KPI</th></tr></thead><tbody>';
+  var rows=[
+    {t:'🏠 Наружные (НР)',n:d.derat.ext,k:d.derat.extK},
+    {t:'🏭 Внутренние (ВН)',n:d.derat.int,k:d.derat.intK},
+    {t:'🪤 Амбарные (АВ)',n:d.derat.amb,k:d.derat.ambK}
+  ];
+  rows.forEach(function(r){
+    if(r.n===0) return;
+    var eff=Math.max(0,Math.min(100,Math.round((r.n-r.k)/r.n*100)));
+    var thr=100-eff;
+    bd+='<tr><td>'+r.t+'</td><td>'+r.n+'</td><td>'+r.k+'</td><td><span class="badge '+(thr>5?'b-red':thr>0?'b-amber':'b-green')+'">'+thr+'%</span></td><td style="color:'+bc(eff)+'"><b>'+eff+'%</b></td></tr>';
+  });
+  if(d.lamps.total>0){
+    bd+='<tr><td>💡 УФ-лампы (ИЛ-УФ)</td><td>'+d.lamps.uv+'</td><td colspan="2">Поймано: '+d.lamps.caughtUV+' насек.</td><td style="color:var(--blue)">—</td></tr>';
+    bd+='<tr><td>💡 Клеевые лампы (ИЛ-КЛ)</td><td>'+d.lamps.gl+'</td><td colspan="2">Поймано: '+d.lamps.caughtGL+' насек. | Замена: '+d.lamps.replaced+'</td><td style="color:var(--blue)">—</td></tr>';
+  }
+  bd+='</tbody></table>';
+  document.getElementById('trap-breakdown').innerHTML=bd;
+}
+
+// ════════════════════════════════════════════════════════════
+// HACCP — полностью на основе данных KPI
+// ════════════════════════════════════════════════════════════
+
+function getRiskFromKpi(kpi){
+  if(kpi >= 90) return 'low';
+  if(kpi >= 70) return 'med';
+  return 'high';
+}
+function getRiskLabel(r){
+  return r==='high'?'🔴 Высокий':r==='med'?'🟡 Средний':'🟢 Низкий';
+}
+function getRiskColor(r){
+  return r==='high'?'var(--red)':r==='med'?'var(--amber)':'var(--green)';
+}
+function getAction(r){
+  if(r==='high') return {text:'Немедленная обработка, остановка производства в зоне, проверка герметизации', badge:'<span class="badge b-red">Немедленно</span>', deadline:'24 часа'};
+  if(r==='med')  return {text:'Усиленный мониторинг, профилактическая обработка, проверка барьеров', badge:'<span class="badge b-amber">7 дней</span>', deadline:'7 дней'};
+  return {text:'Плановый мониторинг согласно графику, поддержание барьеров', badge:'<span class="badge b-green">Плановый</span>', deadline:'По графику'};
+}
+
+function buildHaccpFromKpi(){
+  var d = collectData();
+  var dKpi = d.kpi.derat;
+  var iKpi = d.kpi.insect;
+  var lKpi = d.lamps.total > 0 ? d.kpi.lamps : null;
+  var killed = d.derat.killed;
+  var ambKilled = d.derat.ambK || 0;
+  var extKilled = d.derat.extK || 0;
+  var intKilled = d.derat.intK || 0;
+  var iFail = d.insect.fail;
+  var lCaught = (d.lamps.caughtUV||0) + (d.lamps.caughtGL||0);
+  var iSeason = d.insect.season || 'summer';
+  var iObjType = d.insect.objtype || 'open';
+  var cockTrend = d.insect.cockTrend || 'stable';
+  var flyBefore = d.insect.flyBefore || 0;
+  var flyAfter  = d.insect.flyAfter  || 0;
+  var seasonNorms = {summer:{open:50,closed:70,mixed:60},autumn:{open:65,closed:80,mixed:72},spring:{open:60,closed:75,mixed:68},winter:{open:80,closed:90,mixed:85}};
+  var norm = seasonNorms[iSeason][iObjType];
+  // Insect is under control if KPI meets the seasonal norm (not the absolute 100%)
+  var insectUnderControl = iKpi >= norm;
+  var flyReduction = flyBefore > 0 ? Math.round((flyBefore-flyAfter)/flyBefore*100) : null;
+  var insectRisk = insectUnderControl ? 'low' : iKpi >= norm-20 ? 'med' : 'high';
+
+  // Build zone list from insect zones + defaults
+  var zoneNames = d.insect.zones && d.insect.zones.length
+    ? d.insect.zones.map(function(z){return z.name;}).filter(Boolean)
+    : ['Производственная зона','Склад сырья','Склад готовой продукции','Столовая / буфет','Внешний периметр'];
+
+  // Map zone → risk based on KPI data
+  var zones = zoneNames.map(function(name, i){
+    var lname = name.toLowerCase();
+    var gryzun = false, insect = false, risk = 'low', notes = '';
+
+    // Gryzun risk by zone type
+    if(lname.indexOf('склад')>=0 || lname.indexOf('амбар')>=0){
+      if(ambKilled > 0){ gryzun=true; risk='high'; notes='Обнаружены грызуны в зоне хранения — критический риск HACCP'; }
+      else if(dKpi < 90){ risk='med'; }
+    } else if(lname.indexOf('произв')>=0 || lname.indexOf('цех')>=0){
+      if(intKilled > 0){ gryzun=true; risk='high'; notes='Грызуны внутри производственной зоны — нарушение пищевой безопасности'; }
+      else if(dKpi < 90){ risk='med'; }
+    } else if(lname.indexOf('периметр')>=0 || lname.indexOf('наруж')>=0 || lname.indexOf('террит')>=0){
+      if(extKilled > 0){ gryzun=true; risk='med'; notes='Активность грызунов на периметре — требует усиления барьеров'; }
+    } else if(lname.indexOf('столов')>=0 || lname.indexOf('буфет')>=0 || lname.indexOf('кухн')>=0){
+      if(killed > 0){ gryzun=true; risk='high'; notes='Зона питания — нулевая толерантность к вредителям'; }
+      else if(dKpi < 100){ risk='med'; }
+    } else {
+      if(killed > 0 && i < 2){ gryzun=true; risk=getRiskFromKpi(dKpi); }
+    }
+
+    // Insect risk — based on seasonal norm, not absolute 100%
+    if(insectRisk === 'high'){ insect=true; if(risk==='low') risk='med'; }
+    else if(insectRisk === 'med' && iFail > 0){ insect=true; if(risk==='low') risk='med'; }
+    // Tараканы — trend-based
+    if(cockTrend === 'up'){ insect=true; if(risk!=='high') risk='med'; }
+
+    // Lamp risk for food zones
+    if(lKpi!==null && lKpi < 70 && (lname.indexOf('произв')>=0||lname.indexOf('склад')>=0||lname.indexOf('столов')>=0)){
+      insect=true; if(risk==='low') risk='med';
+      notes = notes || 'Низкая эффективность инсектицидных ламп в пищевой зоне';
+    }
+
+    return {zone:name, risk:risk, gryzun:gryzun, insect:insect, notes:notes};
+  });
+
+  return {zones:zones, d:d, dKpi:dKpi, iKpi:iKpi, lKpi:lKpi, killed:killed, lCaught:lCaught, iFail:iFail,
+    norm:norm, iSeason:iSeason, iObjType:iObjType, insectRisk:insectRisk, cockTrend:cockTrend, flyReduction:flyReduction};
+}
+
+function renderHaccp(){
+  var data = buildHaccpFromKpi();
+  var zones = data.zones;
+  var d = data.d;
+
+  // ── KPI SUMMARY BAR ──
+  var kpiBar = '<div style="background:var(--bg3);border-radius:var(--r);padding:14px 16px;margin-bottom:14px">' +
+    '<div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:10px">📊 KPI-основание анализа — ' + d.month + ' ' + d.year + ' | ' + (d.client||'—') + ' ' + (d.object||'') + '</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">' +
+      kpiMini('🐀 Дератизация', data.dKpi+'%', data.dKpi) +
+      kpiMini('🦟 Дезинсекция', data.iKpi+'%'+' (норм.'+data.norm+'%)', data.iKpi>=data.norm?100:data.iKpi>=data.norm-20?70:40) +
+      (data.flyReduction!==null ? kpiMini('🪰 Снижение мух', data.flyReduction+'%', data.flyReduction>=data.norm?100:70) : '') +
+      kpiMini('🪳 Тараканы', data.cockTrend==='down'?'📉 снижение':data.cockTrend==='up'?'📈 рост':'➡️ стабильно', data.cockTrend==='down'?90:data.cockTrend==='stable'?70:40) +
+      (data.lKpi!==null ? kpiMini('💡 Лампы', data.lKpi+'%', data.lKpi) : '') +
+      kpiMini('📍 Грызунов', data.killed+' шт', data.killed===0?100:data.dKpi) +
+    '</div></div>';
+  document.getElementById('haccp-kpi-bar').innerHTML = kpiBar;
+
+  // ── CCP LIST (auto-generated, read-only) ──
+  var ccpHtml = '';
+  zones.forEach(function(z){
+    var ac = getAction(z.risk);
+    ccpHtml += '<div class="risk-row risk-'+z.risk+'" style="grid-template-columns:2fr 1fr 1fr 1fr 2fr">' +
+      '<div style="font-size:13px;font-weight:600;color:var(--text)">'+z.zone+'</div>' +
+      '<div><span style="font-size:12px;color:'+getRiskColor(z.risk)+';font-weight:700">'+getRiskLabel(z.risk)+'</span></div>' +
+      '<div style="font-size:12px;color:'+(z.gryzun?'var(--red)':'var(--t3)')+'">🐀 '+(z.gryzun?'Выявлено':'Норма')+'</div>' +
+      '<div style="font-size:12px;color:'+(z.insect?'var(--amber)':'var(--t3)')+'">🦟 '+(z.insect?'Выявлено':'Норма')+'</div>' +
+      '<div style="font-size:11px;color:var(--t2)">'+(z.notes||ac.text.substring(0,60)+'...')+'</div>' +
+    '</div>';
+  });
+  document.getElementById('ccp-list').innerHTML = ccpHtml ||
+    '<div class="empty" style="padding:20px"><div class="empty-ico">📋</div><div class="empty-title">Введите данные в разделе «Ввод данных»</div></div>';
+
+  // ── RISK SUMMARY ──
+  var high = zones.filter(function(z){return z.risk==='high';});
+  var med  = zones.filter(function(z){return z.risk==='med';});
+  var low  = zones.filter(function(z){return z.risk==='low';});
+  var withGryzun = zones.filter(function(z){return z.gryzun;});
+  var withInsect = zones.filter(function(z){return z.insect;});
+
+  var riskHtml = '<div class="g3" style="margin-bottom:14px">' +
+    '<div class="kpi-card"><div class="kpi-label">Критических ССР</div><div class="kpi-val" style="color:var(--red)">'+high.length+'</div><div class="kpi-sub">🔴 Высокий риск</div></div>' +
+    '<div class="kpi-card"><div class="kpi-label">Средний риск</div><div class="kpi-val" style="color:var(--amber)">'+med.length+'</div><div class="kpi-sub">🟡 Умеренный</div></div>' +
+    '<div class="kpi-card"><div class="kpi-label">Под контролем</div><div class="kpi-val" style="color:var(--green)">'+low.length+'</div><div class="kpi-sub">🟢 Норма</div></div>' +
+  '</div>';
+  if(withGryzun.length || withInsect.length){
+    if(withGryzun.length) riskHtml+='<div style="padding:9px 13px;background:var(--rdim);border:1px solid rgba(224,82,82,.3);border-radius:8px;margin-bottom:7px;font-size:12px;color:var(--red)">🐀 Следы грызунов: <b>'+withGryzun.map(function(z){return z.zone;}).join(', ')+'</b></div>';
+    if(withInsect.length) riskHtml+='<div style="padding:9px 13px;background:var(--adim);border:1px solid rgba(224,140,58,.3);border-radius:8px;font-size:12px;color:var(--amber)">🦟 Нарушения дезинсекции: <b>'+withInsect.map(function(z){return z.zone;}).join(', ')+'</b></div>';
+  } else {
+    riskHtml+='<div style="padding:9px 13px;background:var(--gdim);border:1px solid var(--border2);border-radius:8px;font-size:12px;color:var(--green)">✅ По данным KPI — отклонений от норм HACCP не выявлено. Все зоны под контролем.</div>';
+  }
+  document.getElementById('risk-summary').innerHTML = riskHtml;
+
+  // ── CORRECTIVE ACTIONS ──
+  var ca = '';
+  zones.filter(function(z){return z.risk!=='low';}).forEach(function(z){
+    var ac = getAction(z.risk);
+    ca += '<div class="entry-row">' +
+      '<div class="dot" style="background:'+getRiskColor(z.risk)+'"></div>' +
+      '<div style="flex:1">' +
+        '<div style="font-size:13px;font-weight:600">'+z.zone+
+          ' — <span style="color:'+getRiskColor(z.risk)+'">'+getRiskLabel(z.risk)+'</span></div>' +
+        '<div style="font-size:12px;color:var(--t2);margin-top:3px">'+ac.text+'</div>' +
+        (z.notes?'<div style="font-size:11px;color:var(--amber);margin-top:3px">📌 '+z.notes+'</div>':'')+
+        '<div style="font-size:11px;color:var(--t3);margin-top:3px">⏱ Срок устранения: <b>'+ac.deadline+'</b></div>'+
+      '</div>' + ac.badge + '</div>';
+  });
+  if(!ca) ca='<div class="empty" style="padding:24px"><div class="empty-ico">✅</div><div class="empty-title">По данным KPI — корректирующих мероприятий не требуется</div><div class="empty-desc">Все показатели в норме</div></div>';
+  document.getElementById('corrective-actions').innerHTML = ca;
+
+  // ── CONCLUSION ──
+  var riskLevel = high.length>0 ? 'КРИТИЧЕСКИЙ' : med.length>1 ? 'ПОВЫШЕННЫЙ' : 'НОРМАЛЬНЫЙ';
+  var riskColor = high.length>0 ? 'var(--red)' : med.length>1 ? 'var(--amber)' : 'var(--green)';
+  var conform = high.length===0 && data.dKpi>=90 && data.iKpi>=data.norm;
+  var seasonLabels = {summer:'Лето ☀️',autumn:'Осень 🍂',spring:'Весна 🌱',winter:'Зима ❄️'};
+  var objLabels = {open:'открытый двор',closed:'закрытое помещение',mixed:'смешанный тип'};
+
+  var cl = '<div style="background:var(--bg3);border-radius:var(--r);padding:16px;margin-bottom:12px">' +
+    '<div style="font-size:16px;font-weight:700;margin-bottom:6px">Уровень биологической угрозы: <span style="color:'+riskColor+'">'+riskLevel+'</span></div>' +
+    '<div style="font-size:12px;color:var(--t2);margin-bottom:12px">Период: '+d.month+' '+d.year+' | Объект: '+(d.object||'—')+' | Клиент: '+(d.client||'—')+'</div>' +
+    '<div class="g4" style="margin-bottom:14px">' +
+      '<div class="kpi-card"><div class="kpi-label">KPI дератизации</div><div class="kpi-val" style="color:'+bc(data.dKpi)+'">'+data.dKpi+'%</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">KPI дезинсекции</div><div class="kpi-val" style="color:'+bc(data.iKpi)+'">'+data.iKpi+'%</div></div>' +
+      (data.lKpi!==null?'<div class="kpi-card"><div class="kpi-label">KPI ламп</div><div class="kpi-val" style="color:'+bc(data.lKpi)+'">'+data.lKpi+'%</div></div>':'')+
+      '<div class="kpi-card"><div class="kpi-label">Общий KPI</div><div class="kpi-val" style="color:'+bc(d.kpi.total)+'">'+d.kpi.total+'%</div></div>' +
+    '</div>' +
+    '<div style="padding:10px 14px;border-radius:8px;font-size:13px;font-weight:600;' +
+      (conform?'background:var(--gdim);color:var(--green);border:1px solid var(--border2)':'background:var(--rdim);color:var(--red);border:1px solid rgba(224,82,82,.3)')+'">' +
+      (conform ? '✅ Объект соответствует требованиям HACCP с учётом сезонных нормативов. KPI дезинсекции '+data.iKpi+'% при нормативе '+data.norm+'% для '+seasonLabels[data.iSeason]+' ('+objLabels[data.iObjType]+').' :
+                 '⚠️ Выявлены отклонения от норм HACCP. Требуется выполнение корректирующих мероприятий. Сезонный норматив дезинсекции: '+data.norm+'%.') +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--t2);margin-top:12px;line-height:1.8">' +
+      '📍 ССР зон проверено: <b style="color:var(--text)">'+zones.length+'</b> | ' +
+      'Критических: <b style="color:var(--red)">'+high.length+'</b> | ' +
+      'Средних: <b style="color:var(--amber)">'+med.length+'</b> | ' +
+      'Норма: <b style="color:var(--green)">'+low.length+'</b>' +
+    '</div>' +
+    '<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:12px">' +
+      '<div><div style="color:var(--t2);margin-bottom:20px">Техник: <b>'+(d.tech||'___________')+'</b></div><div style="border-bottom:1px solid var(--t3);width:160px"></div></div>' +
+      '<div><div style="color:var(--t2);margin-bottom:20px">Ответственное лицо: <b>'+(d.contact||'___________')+'</b></div><div style="border-bottom:1px solid var(--t3);width:160px"></div></div>' +
+    '</div>' +
+  '</div>';
+  document.getElementById('haccp-conclusion').innerHTML = cl;
+}
+
+function kpiMini(label, val, pct){
+  return '<div style="background:var(--bg2);border-radius:7px;padding:8px 10px;text-align:center;border:1px solid var(--border)">' +
+    '<div style="font-size:10px;color:var(--t2);margin-bottom:3px">'+label+'</div>' +
+    '<div style="font-size:15px;font-weight:700;color:'+bc(pct)+'">'+val+'</div>' +
+  '</div>';
+}
+
+function autoHaccp(){ renderHaccp(); }
+
+// ════════════════════════════════════════════════════════════
+// HISTORY
+// ════════════════════════════════════════════════════════════
+function renderHistory(){
+  var c=document.getElementById('history-list');
+  if(!HISTORY.length){c.innerHTML='<div class="empty"><div class="empty-ico">🗂️</div><div class="empty-title">История пуста</div><div class="empty-desc">Сохранённые отчёты появятся здесь</div></div>';return;}
+  var html='';
+  HISTORY.forEach(function(d,i){
+    var t=d.kpi.total;
+    html+='<div class="entry-row" style="cursor:pointer" onclick="loadReport('+i+')">'+
+      '<div class="dot" style="background:'+bc(t)+'"></div>'+
+      '<div style="flex:1">'+
+        '<div style="font-size:13px;font-weight:600">'+d.client+' — '+d.object+'</div>'+
+        '<div style="font-size:11px;color:var(--t2);margin-top:2px">'+d.month+' '+d.year+' | Техник: '+(d.tech||'—')+'</div>'+
+      '</div>'+
+      '<div style="text-align:right">'+
+        '<div style="font-size:16px;font-weight:700;color:'+bc(t)+'">'+t+'%</div>'+
+        badge(t)+
+      '</div>'+
+      '<button class="btn btn-sm btn-r no-print" onclick="event.stopPropagation();HISTORY.splice('+i+',1);localStorage.setItem(\'prp_history\',JSON.stringify(HISTORY));renderHistory()">✕</button>'+
+    '</div>';
+  });
+  c.innerHTML=html;
+}
+
+// ════════════════════════════════════════════════════════════
+// HOME
+// ════════════════════════════════════════════════════════════
+function renderHome(){
+  var sub=HISTORY.length?'Последний отчёт: '+(HISTORY[0].client||'')+(HISTORY[0].object?' — '+HISTORY[0].object:''):'Заполните первый отчёт в разделе «Ввод данных»';
+  document.getElementById('home-sub').textContent=sub;
+  if(HISTORY.length){
+    var last=HISTORY[0];
+    document.getElementById('home-kpis').innerHTML=
+      kpiCard('Последний KPI',last.kpi.total+'%',last.month+' '+last.year,bc(last.kpi.total))+
+      kpiCard('Дератизация',last.kpi.derat+'%','',bc(last.kpi.derat))+
+      kpiCard('Дезинсекция',last.kpi.insect+'%','',bc(last.kpi.insect))+
+      (last.lamps.total>0?kpiCard('Лампы',last.kpi.lamps+'%','',bc(last.kpi.lamps)):'')+
+      kpiCard('Отчётов',HISTORY.length,'сохранено','var(--blue)');
+  } else {
+    document.getElementById('home-kpis').innerHTML='';
+  }
+  // Alerts
+  var al='';
+  if(HISTORY.length>0){
+    var h=HISTORY[0];
+    if(h.kpi.total<70) al+='<div style="padding:10px 14px;background:var(--rdim);border:1px solid rgba(224,82,82,.3);border-radius:var(--r);margin-bottom:8px;font-size:13px;color:var(--red)">⚠️ Последний KPI ниже нормы ('+h.kpi.total+'%) — требуется внимание!</div>';
+    if(h.derat.killed>5) al+='<div style="padding:10px 14px;background:var(--adim);border:1px solid rgba(224,140,58,.3);border-radius:var(--r);margin-bottom:8px;font-size:13px;color:var(--amber)">🐀 Высокая активность грызунов: уничтожено '+h.derat.killed+' особей</div>';
+  }
+  document.getElementById('home-alerts').innerHTML=al;
+}
+
+// ════════════════════════════════════════════════════════════
+// UPDATE SIG BLOCK (updates the always-visible signature area)
+// ════════════════════════════════════════════════════════════
+function updateSigBlock(){
+  var s = SETTINGS;
+  var d = collectData();
+  var el = document.getElementById('sig-director-name');
+  if(el) el.textContent = s.director || '_______________';
+  var dateEl = document.getElementById('sig-date-block');
+  if(dateEl) dateEl.textContent = d.month + ' ' + d.year;
+}
+
+// ════════════════════════════════════════════════════════════
+// PRINT KPI
+// ════════════════════════════════════════════════════════════
+function printKPI(){
+  goPage('charts');
+  renderCharts();
+  updateSigBlock();
+  var d=collectData();
+  var s=SETTINGS;
+  document.getElementById('ph-company').textContent=s.name||'Pest Report Pro';
+  document.getElementById('ph-client-obj').textContent=(d.client||'—')+(d.object?' — '+d.object:'');
+  document.getElementById('ph-period-print').textContent='Период: '+d.month+' '+d.year+(d.tech?' | Техник: '+d.tech:'')+(s.director?' | Директор: '+s.director:'');
+  document.getElementById('ph-lic').textContent=s.lic?'Лицензия: '+s.lic:'';
+  document.getElementById('ph-phone').textContent=s.phone||'';
+  document.getElementById('ph-date').textContent=new Date().toLocaleDateString('ru-RU');
+  document.getElementById('print-header').style.display='block';
+  setTimeout(function(){
+    window.print();
+    setTimeout(function(){
+      document.getElementById('print-header').style.display='none';
+    },1500);
+  },350);
+}
+function printReport(){printKPI();}
+
+// ════════════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ════════════════════════════════════════════════════════════
+function exportData(){
+  var data={settings:SETTINGS,history:HISTORY};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='pest-report-export-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+}
+function importData(inp){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(e){
+    try{
+      var d=JSON.parse(e.target.result);
+      if(d.settings){SETTINGS=d.settings;localStorage.setItem('prp_settings',JSON.stringify(SETTINGS));loadSettings();}
+      if(d.history){HISTORY=d.history;localStorage.setItem('prp_history',JSON.stringify(HISTORY));}
+      alert('✅ Данные импортированы! Отчётов: '+(HISTORY.length));
+      renderHome();
+    }catch(err){alert('❌ Ошибка чтения файла');}
+  };
+  r.readAsText(f);
+  inp.value='';
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// ════════════════════════════════════════════════════════════
+// STAMP & SIGNATURE
+// ════════════════════════════════════════════════════════════
+function loadStamp(inp){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(e){
+    SETTINGS.stamp=e.target.result;
+    localStorage.setItem('prp_settings',JSON.stringify(SETTINGS));
+    showStampPreview(SETTINGS.stamp);
+  };
+  r.readAsDataURL(f);
+}
+function showStampPreview(src){
+  var el=document.getElementById('stamp-preview');
+  if(!el)return;
+  el.innerHTML='<img src="'+src+'" style="width:110px;height:110px;object-fit:contain;border-radius:6px">';
+}
+function clearStamp(){
+  SETTINGS.stamp=null;
+  localStorage.setItem('prp_settings',JSON.stringify(SETTINGS));
+  var el=document.getElementById('stamp-preview');
+  if(el) el.innerHTML='+ загрузить';
+}
+function loadSig(inp){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(e){
+    SETTINGS.sig=e.target.result;
+    localStorage.setItem('prp_settings',JSON.stringify(SETTINGS));
+    showSigPreview(SETTINGS.sig);
+  };
+  r.readAsDataURL(f);
+}
+function showSigPreview(src){
+  var el=document.getElementById('sig-preview');
+  if(!el)return;
+  el.innerHTML='<img src="'+src+'" style="width:190px;height:70px;object-fit:contain;border-radius:4px">';
+}
+function clearSig(){
+  SETTINGS.sig=null;
+  localStorage.setItem('prp_settings',JSON.stringify(SETTINGS));
+  var el=document.getElementById('sig-preview');
+  if(el) el.innerHTML='+ загрузить';
+}
+
+// ════════════════════════════════════════════════════════════
+// SAVE PDF — скриншот страницы KPI (тёмная тема, как на экране)
+// ════════════════════════════════════════════════════════════
+function makePDFHeaderCanvas(text1, text2, text3, isLight){
+  // Draw header as canvas image to support Cyrillic
+  var hc = document.createElement('canvas');
+  hc.width = 1240; hc.height = 60;
+  var ctx = hc.getContext('2d');
+  var bg = isLight ? '#f8faf8' : '#0f1410';
+  var col1 = isLight ? '#1b5e20' : '#4ab660';
+  var col2 = isLight ? '#4a6b50' : '#8fa894';
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,hc.width,hc.height);
+  ctx.font = 'bold 22px Arial';
+  ctx.fillStyle = col1;
+  ctx.fillText(text1, 30, 36);
+  ctx.font = '18px Arial';
+  ctx.fillStyle = col2;
+  ctx.textAlign = 'center';
+  ctx.fillText(text2, hc.width/2, 36);
+  ctx.textAlign = 'right';
+  ctx.font = '16px Arial';
+  ctx.fillText(text3, hc.width-30, 36);
+  return hc.toDataURL('image/png');
+}
+
+function makeSignatureCanvas(directorText, isLight){
+  var sc = document.createElement('canvas');
+  sc.width = 900; sc.height = 100;
+  var ctx = sc.getContext('2d');
+  var bg = isLight ? '#ffffff' : '#0f1410';
+  var col = isLight ? '#333333' : '#cccccc';
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,sc.width,sc.height);
+  ctx.strokeStyle = isLight ? '#999' : '#555';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0,1); ctx.lineTo(sc.width,1); ctx.stroke();
+  ctx.font = '18px Arial';
+  ctx.fillStyle = col;
+  ctx.fillText('Генеральный директор: ' + directorText, 20, 40);
+  return sc.toDataURL('image/png');
+}
+
+function savePDFscreenshot(){
+  goPage('charts');
+  renderCharts();
+  updateSigBlock();
+  var d = collectData();
+  var s = SETTINGS;
+  var btn = document.querySelector('.btn-row .btn[onclick="savePDFscreenshot()"]');
+  var printBtn = document.querySelector('.btn-row .btn-p');
+  var themeBtn = document.querySelector('#charts-theme-wrap');
+
+  setTimeout(function(){
+    if(btn) btn.style.display='none';
+    if(printBtn) printBtn.style.display='none';
+
+    var el = document.getElementById('p-charts');
+    var origOverflow = document.getElementById('main-content').style.overflow;
+    document.getElementById('main-content').style.overflow = 'visible';
+    el.scrollTop = 0;
+    document.getElementById('main-content').scrollTop = 0;
+
+    var fullH = el.scrollHeight;
+    var fullW = el.scrollWidth;
+    var isLight = CHART_THEME === 'light';
+
+    html2canvas(el, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: CHART_COLORS[CHART_THEME].bg,
+      width: fullW,
+      height: fullH,
+      windowWidth: fullW,
+      windowHeight: fullH,
+      scrollX: 0,
+      scrollY: 0,
+      ignoreElements: function(node){
+        return node.classList && (node.classList.contains('no-print') || node.classList.contains('btn-row'));
+      }
+    }).then(function(canvas){
+      document.getElementById('main-content').style.overflow = origOverflow;
+      if(btn) btn.style.display='';
+      if(printBtn) printBtn.style.display='';
+
+      var pdf = new jspdf.jsPDF({orientation:'portrait', unit:'mm', format:'a4'});
+      var pdfW = 210, pdfH = 297, margin = 6, usableW = pdfW - margin*2;
+
+      // ── HEADER as canvas image (Cyrillic safe) ──
+      var hdrText1 = (s.name||'Pest Report Pro') + ' — KPI Отчёт';
+      var hdrText2 = (d.client||'') + (d.object?' · '+d.object:'') + ' · ' + d.month + ' ' + d.year;
+      var hdrText3 = new Date().toLocaleDateString('ru-RU');
+      var hdrImg = makePDFHeaderCanvas(hdrText1, hdrText2, hdrText3, isLight);
+      var hdrH = 10; // mm
+      pdf.addImage(hdrImg, 'PNG', 0, 0, pdfW, hdrH);
+
+      var startY = hdrH + 2;
+      var availH = pdfH - startY - 8;
+
+      // ── MAIN CONTENT ──
+      var imgData = canvas.toDataURL('image/jpeg', 0.95);
+      var imgW = canvas.width, imgH = canvas.height;
+      var printW = usableW;
+      var printH = printW * (imgH / imgW);
+
+      if(printH <= availH){
+        pdf.addImage(imgData, 'JPEG', margin, startY, printW, printH);
+      } else {
+        var pageImgH = availH / printW * imgW;
+        var pagesCount = Math.ceil(imgH / pageImgH);
+        for(var p=0; p<pagesCount; p++){
+          if(p > 0){
+            pdf.addPage();
+            // mini header on next pages
+            var hdrImg2 = makePDFHeaderCanvas(s.name||'Pest Report Pro', hdrText2, 'Стр.'+(p+1)+'/'+pagesCount, isLight);
+            pdf.addImage(hdrImg2, 'PNG', 0, 0, pdfW, 8);
+            startY = 10; availH = pdfH - startY - 8;
+          }
+          var srcY = Math.round(p * pageImgH);
+          var srcH = Math.min(pageImgH, imgH - srcY);
+          var sc2 = document.createElement('canvas');
+          sc2.width = imgW; sc2.height = srcH;
+          sc2.getContext('2d').drawImage(canvas, 0, srcY, imgW, srcH, 0, 0, imgW, srcH);
+          var sliceH = (srcH / imgW) * printW;
+          pdf.addImage(sc2.toDataURL('image/jpeg',0.95), 'JPEG', margin, startY, printW, sliceH);
+        }
+      }
+
+      // Signature is now captured inside the screenshot — no separate layer needed
+
+      var fname = ((d.client||'отчет')+'_'+d.month+'_'+d.year+'_KPI.pdf').replace(/\s+/g,'_');
+      pdf.save(fname);
+    }).catch(function(err){
+      if(btn) btn.style.display='';
+      if(printBtn) printBtn.style.display='';
+      alert('Ошибка PDF: ' + err.message);
+    });
+  }, 500);
+}
+loadSettings();
+renderZones();
+calcAll();
+renderHome();
+updateSigBlock();
+</script>
+</body>
+</html>
